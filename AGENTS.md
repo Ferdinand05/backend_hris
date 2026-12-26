@@ -57,3 +57,14 @@ Before marking a task as complete, verify that:
 - [ ] There are no syntax errors or regressions (relevant `vendor/bin/sail artisan route:list` / `vendor/bin/sail artisan test` pass).
 - [ ] Summarize only: **what changed**, **verification commands run**, and **the results**.
 </laravel-boost-guidelines>
+
+# Storage & Disk I/O Optimization Rules
+
+To minimize excessive disk writes (SSD wear) and avoid unnecessary file operations, strictly follow these rules:
+
+1. **Targeted File Edits Only:** Never rewrite an entire file if only a small section needs changes. Always use partial edits, diff patches, or targeted line replacements.
+2. **Avoid Redundant Logging & Temp Files:** Do not create temporary debug files, log dumps, or backup copies (e.g., `.bak`, `test_output.txt`) in the workspace unless explicitly requested. Output debugging info directly to stdout/console instead.
+3. **Exclude Heavy Directories:** Never scan, read, or index `node_modules/`, `vendor/`, `.git/`, `storage/logs/`, `dist/`, or `build/` directories.
+4. **Prevent Infinite Loops:** If a command, test, or build fails twice with the exact same error, stop immediately. Summarize the error and ask for guidance rather than retrying repeatedly.
+5. **Batch Operations:** Group related code changes together before running tests, linters, or build commands, rather than triggering heavy disk-writing processes after every single line edit.
+6. **Clean Up:** If creating temporary files is strictly necessary to verify a solution, delete them immediately after verification.
