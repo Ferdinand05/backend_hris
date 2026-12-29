@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Position;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -48,6 +49,8 @@ class EmployeeResource extends JsonResource
      *     position_id: int|null,
      *     position?: array{id: int, code: string, name: string}|null,
      *     manager_id: string|null,
+     *     manager?: array{id: string, employee_number: string, full_name: string}|null,
+     *     user?: array{id: int, name: string, email: string, role: string, is_active: bool}|null,
      *     employment_status: string,
      *     join_date: string|null,
      *     resign_date: string|null,
@@ -101,6 +104,18 @@ class EmployeeResource extends JsonResource
                 'name' => $position->name,
             ]),
             'manager_id' => $this->manager?->uuid,
+            'manager' => $this->whenLoaded('manager', fn (Employee $manager) => [
+                'id' => $manager->uuid,
+                'employee_number' => $manager->employee_number,
+                'full_name' => $manager->full_name,
+            ]),
+            'user' => $this->whenLoaded('user', fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'is_active' => $user->is_active,
+            ]),
             'employment_status' => $this->employment_status,
             'join_date' => $this->join_date?->toDateString(),
             'resign_date' => $this->resign_date?->toDateString(),

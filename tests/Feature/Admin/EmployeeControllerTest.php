@@ -431,6 +431,15 @@ class EmployeeControllerTest extends TestCase
             'department_id' => $department->id,
             'position_id' => $position->id,
         ]);
+        $manager = Employee::factory()->create();
+        $employee->update(['manager_id' => $manager->id]);
+        $linkedUser = User::factory()->create([
+            'name' => 'Akun Karyawan',
+            'email' => 'karyawan@example.com',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+        $employee->update(['user_id' => $linkedUser->id]);
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
@@ -439,7 +448,24 @@ class EmployeeControllerTest extends TestCase
             ->assertJsonPath('data.id', $employee->uuid)
             ->assertJsonPath('data.branch.id', $branch->id)
             ->assertJsonPath('data.department.id', $department->id)
-            ->assertJsonPath('data.position.id', $position->id);
+            ->assertJsonPath('data.position.id', $position->id)
+            ->assertJsonPath('data.manager_id', $manager->uuid)
+            ->assertJsonPath('data.manager.id', $manager->uuid)
+            ->assertJsonPath('data.manager.employee_number', $manager->employee_number)
+            ->assertJsonPath('data.manager.full_name', $manager->full_name)
+            ->assertJsonPath('data.user.id', $linkedUser->id)
+            ->assertJsonPath('data.user.name', 'Akun Karyawan')
+            ->assertJsonPath('data.user.email', 'karyawan@example.com')
+            ->assertJsonPath('data.user.role', 'employee')
+            ->assertJsonPath('data.user.is_active', true);
+
+        $unlinked = Employee::factory()->create(['user_id' => null, 'manager_id' => null]);
+
+        $this->withHeaders($headers)
+            ->getJson("/api/admin/employees/{$unlinked->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.manager', null)
+            ->assertJsonPath('data.user', null);
     }
 
     public function test_update_supports_partial_payload_and_requires_position_to_match_department(): void
