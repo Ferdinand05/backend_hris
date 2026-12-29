@@ -3,7 +3,10 @@
 use App\Http\Controllers\Api\Admin\BranchController;
 use App\Http\Controllers\Api\Admin\CompanySettingController;
 use App\Http\Controllers\Api\Admin\DepartmentController;
+use App\Http\Controllers\Api\Admin\EmployeeContractController;
 use App\Http\Controllers\Api\Admin\EmployeeController;
+use App\Http\Controllers\Api\Admin\EmployeeDocumentController;
+use App\Http\Controllers\Api\Admin\EmployeeJobHistoryController;
 use App\Http\Controllers\Api\Admin\PositionController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuthController;
@@ -30,6 +33,23 @@ Route::prefix('admin')
         Route::apiResource('departments', DepartmentController::class);
         Route::apiResource('positions', PositionController::class);
         Route::apiResource('employees', EmployeeController::class);
+
+        Route::prefix('employees/{employee}')
+            ->scopeBindings()
+            ->group(function () {
+                Route::get('/contracts', [EmployeeContractController::class, 'index']);
+                Route::post('/contracts', [EmployeeContractController::class, 'store']);
+                Route::put('/contracts/{contract}', [EmployeeContractController::class, 'update']);
+                Route::delete('/contracts/{contract}', [EmployeeContractController::class, 'destroy']);
+
+                Route::get('/documents', [EmployeeDocumentController::class, 'index']);
+                Route::post('/documents', [EmployeeDocumentController::class, 'store']);
+                Route::delete('/documents/{document}', [EmployeeDocumentController::class, 'destroy']);
+
+                Route::get('/job-histories', [EmployeeJobHistoryController::class, 'index']);
+                Route::post('/job-histories', [EmployeeJobHistoryController::class, 'store']);
+                Route::put('/job-histories/{jobHistory}', [EmployeeJobHistoryController::class, 'update']);
+            });
 
         Route::get('/users', [UserController::class, 'index']);
         Route::post('/users', [UserController::class, 'store']);

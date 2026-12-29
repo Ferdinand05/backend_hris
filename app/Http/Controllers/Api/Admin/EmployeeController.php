@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\EmployeeIndexRequest;
 use App\Http\Requests\Admin\EmployeeRequest;
 use App\Http\Resources\Admin\EmployeeResource;
 use App\Models\Employee;
+use App\Services\EmployeeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -21,6 +22,8 @@ class EmployeeController extends Controller
     private const PHOTO_DISK = 'r2';
 
     private const PHOTO_DIRECTORY = 'employees/photos';
+
+    public function __construct(private readonly EmployeeService $employeeService) {}
 
     /**
      * Daftar karyawan terpaginasi dengan pencarian nama/nomor karyawan dan filter.
@@ -90,7 +93,7 @@ class EmployeeController extends Controller
         }
 
         try {
-            $employee = Employee::query()->create($data);
+            $employee = $this->employeeService->create($data);
         } catch (Throwable $exception) {
             $this->deletePhoto($photoPath);
             throw $exception;

@@ -165,4 +165,34 @@ class Employee extends Model
     {
         return $this->hasMany(self::class, 'manager_id');
     }
+
+    /**
+     * Get the contracts belonging to this employee.
+     *
+     * @return HasMany<EmployeeContract, $this>
+     */
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(EmployeeContract::class);
+    }
+
+    /**
+     * Get the documents belonging to this employee.
+     *
+     * @return HasMany<EmployeeDocument, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(EmployeeDocument::class);
+    }
+
+    /**
+     * Get the job histories belonging to this employee.
+     *
+     * @return HasMany<EmployeeJobHistory, $this>
+     */
+    public function jobHistories(): HasMany
+    {
+        return $this->hasMany(EmployeeJobHistory::class);
+    }
 }

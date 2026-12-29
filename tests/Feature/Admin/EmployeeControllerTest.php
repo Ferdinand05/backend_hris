@@ -510,4 +510,37 @@ class EmployeeControllerTest extends TestCase
             ->getJson("/api/admin/employees/{$employee->id}")
             ->assertNotFound();
     }
+
+    public function test_store_creates_initial_hire_job_history(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $branch = Branch::factory()->create();
+        $department = Department::factory()->create();
+        $position = Position::factory()->create(['department_id' => $department->id]);
+        $manager = Employee::factory()->create();
+        $headers = $this->bearerHeaders($admin);
+
+        $response = $this->withHeaders($headers)
+            ->postJson('/api/admin/employees', [
+                'employee_number' => 'EMP-HIRE-1',
+                'full_name' => 'Karyawan Baru',
+                'branch_id' => $branch->id,
+                'department_id' => $department->id,
+                'position_id' => $position->id,
+                'manager_id' => $manager->id,
+                'join_date' => '2024-02-01',
+            ])
+            ->assertCreated();
+
+        $this->assertDatabaseHas('employee_job_histories', [
+            'employee_id' => $response->json('data.id'),
+            'change_type' => 'hire',
+            'branch_id' => $branch->id,
+            'department_id' => $department->id,
+            'position_id' => $position->id,
+            'manager_id' => $manager->id,
+            'effective_date' => '2024-02-01',
+            'created_by' => $admin->id,
+        ]);
+    }
 }
