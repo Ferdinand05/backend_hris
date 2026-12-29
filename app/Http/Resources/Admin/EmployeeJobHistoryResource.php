@@ -26,7 +26,7 @@ class EmployeeJobHistoryResource extends JsonResource
      *     branch?: array{id: int, code: string, name: string}|null,
      *     department?: array{id: int, code: string, name: string}|null,
      *     position?: array{id: int, code: string, name: string}|null,
-     *     manager?: array{id: int, employee_number: string, full_name: string}|null,
+     *     manager?: array{id: string, employee_number: string, full_name: string}|null,
      *     created_at: string|null,
      * }
      */
@@ -53,7 +53,7 @@ class EmployeeJobHistoryResource extends JsonResource
                 'name' => $position->name,
             ]),
             'manager' => $this->whenLoaded('manager', fn (Employee $manager) => [
-                'id' => $manager->id,
+                'id' => $manager->uuid,
                 'employee_number' => $manager->employee_number,
                 'full_name' => $manager->full_name,
             ]),

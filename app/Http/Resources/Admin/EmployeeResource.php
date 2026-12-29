@@ -18,7 +18,7 @@ class EmployeeResource extends JsonResource
      * Transform the resource into an array.
      *
      * @return array{
-     *     id: int,
+     *     id: string,
      *     user_id: int|null,
      *     has_account: bool,
      *     employee_number: string,
@@ -47,7 +47,7 @@ class EmployeeResource extends JsonResource
      *     department?: array{id: int, code: string, name: string}|null,
      *     position_id: int|null,
      *     position?: array{id: int, code: string, name: string}|null,
-     *     manager_id: int|null,
+     *     manager_id: string|null,
      *     employment_status: string,
      *     join_date: string|null,
      *     resign_date: string|null,
@@ -59,7 +59,7 @@ class EmployeeResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
+            'id' => $this->uuid,
             'user_id' => $this->user_id,
             'has_account' => $this->user_id !== null,
             'employee_number' => $this->employee_number,
@@ -100,7 +100,7 @@ class EmployeeResource extends JsonResource
                 'code' => $position->code,
                 'name' => $position->name,
             ]),
-            'manager_id' => $this->manager_id,
+            'manager_id' => $this->manager?->uuid,
             'employment_status' => $this->employment_status,
             'join_date' => $this->join_date?->toDateString(),
             'resign_date' => $this->resign_date?->toDateString(),

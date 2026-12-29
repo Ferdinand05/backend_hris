@@ -48,7 +48,7 @@ class EmployeeContractControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/contracts?per_page=1")
+            ->getJson("/api/admin/employees/{$employee->uuid}/contracts?per_page=1")
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $sameDateSecond->id)
@@ -58,24 +58,24 @@ class EmployeeContractControllerTest extends TestCase
             ->assertJsonPath('meta.total', 3);
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/contracts?per_page=1&page=2")
+            ->getJson("/api/admin/employees/{$employee->uuid}/contracts?per_page=1&page=2")
             ->assertOk()
             ->assertJsonPath('data.0.id', $sameDateFirst->id);
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/contracts?per_page=1&page=3")
+            ->getJson("/api/admin/employees/{$employee->uuid}/contracts?per_page=1&page=3")
             ->assertOk()
             ->assertJsonPath('data.0.id', $older->id);
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/contracts?status=active")
+            ->getJson("/api/admin/employees/{$employee->uuid}/contracts?status=active")
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.id', $sameDateSecond->id)
             ->assertJsonPath('data.1.id', $sameDateFirst->id);
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/contracts?status=invalid")
+            ->getJson("/api/admin/employees/{$employee->uuid}/contracts?status=invalid")
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['status']);
     }
@@ -96,7 +96,7 @@ class EmployeeContractControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/contracts", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/contracts", [
                 'contract_number' => 'CTR-2026-001',
                 'contract_type' => 'pkwt',
                 'start_date' => '2026-01-01',
@@ -105,7 +105,7 @@ class EmployeeContractControllerTest extends TestCase
                 'notes' => 'Kontrak baru',
             ])
             ->assertCreated()
-            ->assertJsonPath('data.employee_id', $employee->id)
+            ->assertJsonPath('data.employee_id', $employee->uuid)
             ->assertJsonPath('data.contract_number', 'CTR-2026-001')
             ->assertJsonPath('data.contract_type', 'pkwt')
             ->assertJsonPath('data.start_date', '2026-01-01')
@@ -151,7 +151,7 @@ class EmployeeContractControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}/contracts/{$contract->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}/contracts/{$contract->id}", [
                 'contract_number' => 'CTR-UPD',
                 'notes' => 'Catatan diperbarui',
             ])
@@ -164,7 +164,7 @@ class EmployeeContractControllerTest extends TestCase
             ->assertJsonPath('data.status', 'expired');
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}/contracts/{$contract->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}/contracts/{$contract->id}", [
                 'status' => 'active',
                 'contract_type' => 'pkwtt',
                 'end_date' => null,
@@ -181,14 +181,14 @@ class EmployeeContractControllerTest extends TestCase
         $this->assertSame(ContractStatus::Renewed, $previousActive->refresh()->status);
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}/contracts/{$contract->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}/contracts/{$contract->id}", [
                 'contract_number' => $otherContract->contract_number,
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['contract_number']);
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}/contracts/{$contract->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}/contracts/{$contract->id}", [
                 'contract_type' => 'pkwt',
                 'end_date' => null,
             ])
@@ -196,7 +196,7 @@ class EmployeeContractControllerTest extends TestCase
             ->assertJsonPath('errors.end_date.0', 'Tanggal selesai wajib diisi untuk kontrak PKWT.');
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}/contracts/{$contract->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}/contracts/{$contract->id}", [
                 'contract_type' => 'pkwt',
                 'start_date' => '2026-05-01',
                 'end_date' => '2026-04-30',
@@ -216,12 +216,12 @@ class EmployeeContractControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/contracts", [])
+            ->postJson("/api/admin/employees/{$employee->uuid}/contracts", [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['contract_number', 'contract_type', 'start_date']);
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/contracts", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/contracts", [
                 'contract_number' => 'CTR-DUP',
                 'contract_type' => 'invalid',
                 'start_date' => 'not-a-date',
@@ -231,7 +231,7 @@ class EmployeeContractControllerTest extends TestCase
             ->assertJsonValidationErrors(['contract_number', 'contract_type', 'start_date', 'status']);
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/contracts", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/contracts", [
                 'contract_number' => str_repeat('A', 51),
                 'contract_type' => 'pkwtt',
                 'start_date' => '2026-01-01',
@@ -240,7 +240,7 @@ class EmployeeContractControllerTest extends TestCase
             ->assertJsonValidationErrors(['contract_number']);
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/contracts", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/contracts", [
                 'contract_number' => 'CTR-PKWT-NO-END',
                 'contract_type' => 'pkwt',
                 'start_date' => '2026-01-01',
@@ -249,7 +249,7 @@ class EmployeeContractControllerTest extends TestCase
             ->assertJsonPath('errors.end_date.0', 'Tanggal selesai wajib diisi untuk kontrak PKWT.');
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/contracts", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/contracts", [
                 'contract_number' => 'CTR-PKWT-BAD-RANGE',
                 'contract_type' => 'pkwt',
                 'start_date' => '2026-01-01',
@@ -259,7 +259,7 @@ class EmployeeContractControllerTest extends TestCase
             ->assertJsonPath('errors.end_date.0', 'Tanggal selesai tidak boleh sebelum tanggal mulai.');
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/contracts", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/contracts", [
                 'contract_number' => 'CTR-PKWTT',
                 'contract_type' => 'pkwtt',
                 'start_date' => '2026-01-01',
@@ -289,13 +289,13 @@ class EmployeeContractControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->deleteJson("/api/admin/employees/{$employee->id}/contracts/{$active->id}")
+            ->deleteJson("/api/admin/employees/{$employee->uuid}/contracts/{$active->id}")
             ->assertStatus(422);
 
         $this->assertDatabaseHas('employee_contracts', ['id' => $active->id]);
 
         $this->withHeaders($headers)
-            ->deleteJson("/api/admin/employees/{$employee->id}/contracts/{$expired->id}")
+            ->deleteJson("/api/admin/employees/{$employee->uuid}/contracts/{$expired->id}")
             ->assertNoContent();
 
         $this->assertDatabaseMissing('employee_contracts', ['id' => $expired->id]);
@@ -312,13 +312,13 @@ class EmployeeContractControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}/contracts/{$otherContract->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}/contracts/{$otherContract->id}", [
                 'notes' => 'Tidak boleh berubah',
             ])
             ->assertNotFound();
 
         $this->withHeaders($headers)
-            ->deleteJson("/api/admin/employees/{$employee->id}/contracts/{$otherContract->id}")
+            ->deleteJson("/api/admin/employees/{$employee->uuid}/contracts/{$otherContract->id}")
             ->assertNotFound();
 
         $this->assertDatabaseHas('employee_contracts', [

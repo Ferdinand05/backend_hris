@@ -27,7 +27,7 @@ class UserController extends Controller
         $filters = $request->validated();
 
         $query = User::query()
-            ->with('employee:id,user_id,employee_number,full_name');
+            ->with('employee:id,user_id,uuid,employee_number,full_name');
 
         if (isset($filters['search']) && trim((string) $filters['search']) !== '') {
             $search = trim((string) $filters['search']);
@@ -77,7 +77,7 @@ class UserController extends Controller
             return $user;
         });
 
-        $user->load('employee:id,user_id,employee_number,full_name');
+        $user->load('employee:id,user_id,uuid,employee_number,full_name');
 
         return new UserResource($user);
     }
@@ -119,7 +119,7 @@ class UserController extends Controller
             }
         });
 
-        $user->load('employee:id,user_id,employee_number,full_name');
+        $user->load('employee:id,user_id,uuid,employee_number,full_name');
 
         return new UserResource($user);
     }

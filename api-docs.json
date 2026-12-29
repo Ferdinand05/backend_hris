@@ -577,14 +577,14 @@
             "put": {
                 "operationId": "companySetting.update",
                 "description": "Mengembalikan 200 dengan data pengaturan terbaru, atau 422 bila validasi gagal.",
-                "summary": "Simpan pengaturan perusahaan tunggal (baris id=1, upsert)",
+                "summary": "Simpan pengaturan perusahaan tunggal (baris id=1, upsert), termasuk unggah logo ke Cloudflare R2 bila ada",
                 "tags": [
                     "CompanySetting"
                 ],
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "$ref": "#/components/schemas/CompanySettingRequest"
                             }
@@ -1275,9 +1275,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1320,9 +1320,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1378,9 +1378,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1410,9 +1410,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     },
                     {
@@ -1602,9 +1602,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1662,9 +1662,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     },
                     {
@@ -1728,9 +1728,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     },
                     {
@@ -1790,9 +1790,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     },
                     {
@@ -1968,9 +1968,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2028,9 +2028,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     },
                     {
@@ -2069,9 +2069,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     },
                     {
@@ -2247,9 +2247,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2307,9 +2307,9 @@
                         "name": "employee",
                         "in": "path",
                         "required": true,
-                        "description": "The employee ID",
+                        "description": "The employee UUID",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     },
                     {
@@ -3264,12 +3264,14 @@
                         "format": "email",
                         "maxLength": 255
                     },
-                    "logo_path": {
+                    "photo": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "maxLength": 255
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Maximum file size: 5120 kilobytes."
                     },
                     "timezone": {
                         "type": "string",
@@ -3485,7 +3487,7 @@
                         "type": "integer"
                     },
                     "employee_id": {
-                        "type": "integer"
+                        "type": "string"
                     },
                     "contract_number": {
                         "type": "string"
@@ -3564,7 +3566,7 @@
                         "type": "integer"
                     },
                     "employee_id": {
-                        "type": "integer"
+                        "type": "string"
                     },
                     "document_type": {
                         "type": "string"
@@ -3922,9 +3924,10 @@
                     },
                     "manager_id": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
-                        ]
+                        ],
+                        "format": "uuid"
                     },
                     "employment_status": {
                         "type": "string",
@@ -3968,7 +3971,7 @@
                 "type": "object",
                 "properties": {
                     "id": {
-                        "type": "integer"
+                        "type": "string"
                     },
                     "user_id": {
                         "type": [
@@ -4167,7 +4170,7 @@
                     },
                     "manager_id": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
                         ]
                     },
@@ -4498,9 +4501,10 @@
                     },
                     "manager_id": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
-                        ]
+                        ],
+                        "format": "uuid"
                     },
                     "effective_date": {
                         "type": "string",
@@ -4549,9 +4553,10 @@
                     },
                     "employee_id": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
-                        ]
+                        ],
+                        "format": "uuid"
                     }
                 },
                 "required": [
@@ -4651,9 +4656,10 @@
                     },
                     "employee_id": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
-                        ]
+                        ],
+                        "format": "uuid"
                     }
                 },
                 "title": "UpdateUserRequest"

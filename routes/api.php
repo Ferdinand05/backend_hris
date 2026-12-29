@@ -32,9 +32,10 @@ Route::prefix('admin')
         Route::apiResource('branches', BranchController::class);
         Route::apiResource('departments', DepartmentController::class);
         Route::apiResource('positions', PositionController::class);
-        Route::apiResource('employees', EmployeeController::class);
+        Route::apiResource('employees', EmployeeController::class)->whereUuid('employee');
 
         Route::prefix('employees/{employee}')
+            ->whereUuid('employee')
             ->scopeBindings()
             ->group(function () {
                 Route::get('/contracts', [EmployeeContractController::class, 'index']);

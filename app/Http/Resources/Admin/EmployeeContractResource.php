@@ -16,7 +16,7 @@ class EmployeeContractResource extends JsonResource
      *
      * @return array{
      *     id: int,
-     *     employee_id: int,
+     *     employee_id: string,
      *     contract_number: string,
      *     contract_type: string,
      *     start_date: string|null,
@@ -32,7 +32,7 @@ class EmployeeContractResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'employee_id' => $this->employee_id,
+            'employee_id' => $this->employee?->uuid,
             'contract_number' => $this->contract_number,
             'contract_type' => $this->contract_type->value,
             'start_date' => $this->start_date?->toDateString(),

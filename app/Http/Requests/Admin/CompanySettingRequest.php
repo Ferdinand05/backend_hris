@@ -28,7 +28,7 @@ class CompanySettingRequest extends FormRequest
             'address' => ['sometimes', 'nullable', 'string'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
             'email' => ['sometimes', 'nullable', 'string', 'email', 'max:255'],
-            'logo_path' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'photo' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'timezone' => ['sometimes', 'required', 'string', 'timezone', 'max:255'],
             'currency' => ['sometimes', 'required', 'string', 'max:10'],
             'payroll_cutoff_day' => ['sometimes', 'required', 'integer', 'between:1,31'],

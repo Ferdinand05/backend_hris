@@ -23,6 +23,7 @@ class EmployeeDocumentController extends Controller
     public function index(PaginationRequest $request, Employee $employee): AnonymousResourceCollection
     {
         $documents = $employee->documents()
+            ->with('employee:id,uuid')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 15))
@@ -47,6 +48,7 @@ class EmployeeDocumentController extends Controller
             $file,
             $request->user()?->id,
         );
+        $document->setRelation('employee', $employee);
 
         return new EmployeeDocumentResource($document);
     }

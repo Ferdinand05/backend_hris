@@ -34,7 +34,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
         $effectiveDate = now()->toDateString();
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'transfer',
                 'branch_id' => $branchB->id,
                 'effective_date' => $effectiveDate,
@@ -77,7 +77,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
         $this->assertNull($employee->manager_id);
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'mutation',
                 'branch_id' => null,
                 'department_id' => null,
@@ -119,12 +119,12 @@ class EmployeeJobHistoryControllerTest extends TestCase
         $futureDate = now()->addDay()->toDateString();
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'promotion',
                 'branch_id' => $branchB->id,
                 'department_id' => $departmentB->id,
                 'position_id' => $positionB->id,
-                'manager_id' => $manager->id,
+                'manager_id' => $manager->uuid,
                 'effective_date' => $futureDate,
                 'notes' => 'Promosi mendatang',
             ])
@@ -132,7 +132,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
             ->assertJsonPath('data.branch.id', $branchB->id)
             ->assertJsonPath('data.department.id', $departmentB->id)
             ->assertJsonPath('data.position.id', $positionB->id)
-            ->assertJsonPath('data.manager.id', $manager->id)
+            ->assertJsonPath('data.manager.id', $manager->uuid)
             ->assertJsonPath('data.manager.employee_number', $manager->employee_number)
             ->assertJsonPath('data.manager.full_name', $manager->full_name);
 
@@ -170,7 +170,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'transfer',
                 'branch_id' => $branchB->id,
                 'department_id' => $departmentB->id,
@@ -187,7 +187,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
         ]);
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'mutation',
                 'branch_id' => $branchA->id,
                 'department_id' => $departmentA->id,
@@ -226,17 +226,17 @@ class EmployeeJobHistoryControllerTest extends TestCase
         $effectiveDate = now()->toDateString();
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [])
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['change_type', 'effective_date']);
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'invalid',
                 'branch_id' => 999999,
                 'department_id' => 999999,
                 'position_id' => 999999,
-                'manager_id' => 999999,
+                'manager_id' => '00000000-0000-0000-0000-000000000001',
                 'effective_date' => 'not-a-date',
                 'notes' => str_repeat('a', 1001),
             ])
@@ -252,25 +252,25 @@ class EmployeeJobHistoryControllerTest extends TestCase
             ]);
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'promotion',
-                'manager_id' => $employee->id,
+                'manager_id' => $employee->uuid,
                 'effective_date' => $effectiveDate,
             ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.manager_id.0', 'Karyawan tidak dapat menjadi atasan bagi dirinya sendiri.');
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'promotion',
-                'manager_id' => $trashedManager->id,
+                'manager_id' => $trashedManager->uuid,
                 'effective_date' => $effectiveDate,
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['manager_id']);
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'promotion',
                 'department_id' => $departmentB->id,
                 'position_id' => $positionA->id,
@@ -280,7 +280,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
             ->assertJsonPath('errors.position_id.0', 'Posisi yang dipilih tidak termasuk dalam departemen yang dipilih.');
 
         $this->withHeaders($headers)
-            ->postJson("/api/admin/employees/{$employee->id}/job-histories", [
+            ->postJson("/api/admin/employees/{$employee->uuid}/job-histories", [
                 'change_type' => 'mutation',
                 'position_id' => $positionB->id,
                 'effective_date' => $effectiveDate,
@@ -331,7 +331,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/job-histories?per_page=1")
+            ->getJson("/api/admin/employees/{$employee->uuid}/job-histories?per_page=1")
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $sameDateSecond->id)
@@ -341,19 +341,19 @@ class EmployeeJobHistoryControllerTest extends TestCase
             ->assertJsonPath('data.0.branch.name', $branch->name)
             ->assertJsonPath('data.0.department.id', $department->id)
             ->assertJsonPath('data.0.position.id', $position->id)
-            ->assertJsonPath('data.0.manager.id', $manager->id)
+            ->assertJsonPath('data.0.manager.id', $manager->uuid)
             ->assertJsonPath('data.0.manager.employee_number', $manager->employee_number)
             ->assertJsonPath('data.0.manager.full_name', $manager->full_name)
             ->assertJsonStructure(['data' => [['id', 'change_type', 'effective_date', 'notes', 'created_at']]])
             ->assertJsonPath('meta.total', 3);
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/job-histories?per_page=1&page=2")
+            ->getJson("/api/admin/employees/{$employee->uuid}/job-histories?per_page=1&page=2")
             ->assertOk()
             ->assertJsonPath('data.0.id', $sameDateFirst->id);
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/job-histories?per_page=1&page=3")
+            ->getJson("/api/admin/employees/{$employee->uuid}/job-histories?per_page=1&page=3")
             ->assertOk()
             ->assertJsonPath('data.0.id', $older->id)
             ->assertJsonPath('data.0.branch', null)
@@ -386,7 +386,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
         $today = now()->toDateString();
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}/job-histories/{$history->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}/job-histories/{$history->id}", [
                 'effective_date' => $today,
                 'notes' => 'Catatan koreksi',
                 'change_type' => 'demotion',
@@ -415,7 +415,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
         ]);
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}/job-histories/{$history->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}/job-histories/{$history->id}", [
                 'effective_date' => 'not-a-date',
                 'notes' => str_repeat('a', 1001),
             ])
@@ -434,7 +434,7 @@ class EmployeeJobHistoryControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}/job-histories/{$otherHistory->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}/job-histories/{$otherHistory->id}", [
                 'notes' => 'Tidak boleh berubah',
             ])
             ->assertNotFound();

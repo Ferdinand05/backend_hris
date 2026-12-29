@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
+ * @property string $uuid
  * @property int|null $user_id
  * @property string $employee_number
  * @property string $full_name
@@ -93,6 +95,40 @@ class Employee extends Model
     ];
 
     /**
+     * Generate a UUID for new employees.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Employee $employee): void {
+            if (empty($employee->uuid)) {
+                $employee->uuid = (string) Str::uuid();
+            }
+        });
+    }
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
+    /**
+     * Resolve the model route binding, avoiding PostgreSQL UUID cast errors.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $field ??= $this->getRouteKeyName();
+
+        if ($field === 'uuid' && ! Str::isUuid((string) $value)) {
+            return null;
+        }
+
+        return parent::resolveRouteBinding($value, $field);
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -153,7 +189,7 @@ class Employee extends Model
      */
     public function manager(): BelongsTo
     {
-        return $this->belongsTo(self::class, 'manager_id');
+        return $this->belongsTo(self::class, 'manager_id')->withTrashed();
     }
 
     /**

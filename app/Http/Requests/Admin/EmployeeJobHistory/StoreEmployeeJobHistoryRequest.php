@@ -32,7 +32,7 @@ class StoreEmployeeJobHistoryRequest extends FormRequest
             'branch_id' => ['sometimes', 'nullable', 'integer', Rule::exists('branches', 'id')],
             'department_id' => ['sometimes', 'nullable', 'integer', Rule::exists('departments', 'id')],
             'position_id' => ['sometimes', 'nullable', 'integer', Rule::exists('positions', 'id')],
-            'manager_id' => ['sometimes', 'nullable', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at')],
+            'manager_id' => ['sometimes', 'nullable', 'bail', 'uuid', Rule::exists('employees', 'uuid')->whereNull('deleted_at')],
             'effective_date' => ['required', 'date'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
@@ -87,9 +87,27 @@ class StoreEmployeeJobHistoryRequest extends FormRequest
             return;
         }
 
-        if ($employee && (int) $managerId === $employee->id) {
+        if ($employee && is_string($managerId) && strcasecmp($managerId, $employee->uuid) === 0) {
             $validator->errors()->add('manager_id', 'Karyawan tidak dapat menjadi atasan bagi dirinya sendiri.');
         }
+    }
+
+    /**
+     * Resolve the manager UUID to its internal numeric ID before persistence.
+     *
+     * @return array<string, mixed>
+     */
+    public function validated($key = null, $default = null)
+    {
+        $data = parent::validated($key, $default);
+
+        if ($key === null && is_array($data) && ! empty($data['manager_id'])) {
+            $data['manager_id'] = Employee::query()
+                ->where('uuid', $data['manager_id'])
+                ->value('id');
+        }
+
+        return $data;
     }
 
     private function currentEmployee(): ?Employee

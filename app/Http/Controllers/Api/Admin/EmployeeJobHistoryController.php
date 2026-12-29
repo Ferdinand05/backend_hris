@@ -28,7 +28,7 @@ class EmployeeJobHistoryController extends Controller
                 'branch:id,code,name',
                 'department:id,code,name',
                 'position:id,code,name',
-                'manager:id,employee_number,full_name',
+                'manager:id,uuid,employee_number,full_name',
             ])
             ->orderByDesc('effective_date')
             ->orderByDesc('id')
@@ -76,7 +76,7 @@ class EmployeeJobHistoryController extends Controller
             'branch:id,code,name',
             'department:id,code,name',
             'position:id,code,name',
-            'manager:id,employee_number,full_name',
+            'manager:id,uuid,employee_number,full_name',
         ]);
     }
 }

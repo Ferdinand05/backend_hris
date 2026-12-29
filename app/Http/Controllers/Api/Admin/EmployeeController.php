@@ -39,6 +39,7 @@ class EmployeeController extends Controller
                 'branch:id,code,name',
                 'department:id,code,name',
                 'position:id,code,name',
+                'manager:id,uuid',
             ]);
 
         if (isset($filters['search']) && trim((string) $filters['search']) !== '') {
@@ -99,7 +100,7 @@ class EmployeeController extends Controller
             throw $exception;
         }
 
-        $employee->load(['branch:id,code,name', 'department:id,code,name', 'position:id,code,name']);
+        $employee->load(['branch:id,code,name', 'department:id,code,name', 'position:id,code,name', 'manager:id,uuid']);
 
         return new EmployeeResource($employee);
     }
@@ -111,7 +112,7 @@ class EmployeeController extends Controller
      */
     public function show(Employee $employee): EmployeeResource
     {
-        $employee->load(['branch:id,code,name', 'department:id,code,name', 'position:id,code,name']);
+        $employee->load(['branch:id,code,name', 'department:id,code,name', 'position:id,code,name', 'manager:id,uuid']);
 
         return new EmployeeResource($employee);
     }
@@ -145,7 +146,7 @@ class EmployeeController extends Controller
             $this->deletePhoto($oldPhotoPath);
         }
 
-        $employee->load(['branch:id,code,name', 'department:id,code,name', 'position:id,code,name']);
+        $employee->load(['branch:id,code,name', 'department:id,code,name', 'position:id,code,name', 'manager:id,uuid']);
 
         return new EmployeeResource($employee);
     }

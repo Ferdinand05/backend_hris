@@ -22,7 +22,7 @@ class EmployeeDocumentControllerTest extends TestCase
         $employee = Employee::factory()->create();
         $headers = array_merge($this->bearerHeaders($admin), ['Accept' => 'application/json']);
 
-        $response = $this->withHeaders($headers)->post("/api/admin/employees/{$employee->id}/documents", [
+        $response = $this->withHeaders($headers)->post("/api/admin/employees/{$employee->uuid}/documents", [
             'document_type' => 'ktp',
             'title' => 'Kartu Tanda Penduduk',
             'file' => UploadedFile::fake()->create('ktp.pdf', 120, 'application/pdf'),
@@ -30,7 +30,7 @@ class EmployeeDocumentControllerTest extends TestCase
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.employee_id', $employee->id)
+            ->assertJsonPath('data.employee_id', $employee->uuid)
             ->assertJsonPath('data.document_type', 'ktp')
             ->assertJsonPath('data.title', 'Kartu Tanda Penduduk')
             ->assertJsonPath('data.mime_type', 'application/pdf')
@@ -63,7 +63,7 @@ class EmployeeDocumentControllerTest extends TestCase
         $employee = Employee::factory()->create();
         $headers = array_merge($this->adminHeaders(), ['Accept' => 'application/json']);
 
-        $this->withHeaders($headers)->post("/api/admin/employees/{$employee->id}/documents", [
+        $this->withHeaders($headers)->post("/api/admin/employees/{$employee->uuid}/documents", [
             'document_type' => 'kk',
             'document_name' => 'Kartu Keluarga',
             'file' => UploadedFile::fake()->create('kk.pdf', 50, 'application/pdf'),
@@ -71,7 +71,7 @@ class EmployeeDocumentControllerTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.title', 'Kartu Keluarga');
 
-        $response = $this->withHeaders($headers)->post("/api/admin/employees/{$employee->id}/documents", [
+        $response = $this->withHeaders($headers)->post("/api/admin/employees/{$employee->uuid}/documents", [
             'document_type' => 'npwp',
             'file' => UploadedFile::fake()->create('npwp-asli.pdf', 50, 'application/pdf'),
         ])
@@ -105,7 +105,7 @@ class EmployeeDocumentControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/documents?per_page=1")
+            ->getJson("/api/admin/employees/{$employee->uuid}/documents?per_page=1")
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $newer->id)
@@ -113,7 +113,7 @@ class EmployeeDocumentControllerTest extends TestCase
             ->assertJsonPath('meta.total', 2);
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}/documents?per_page=1&page=2")
+            ->getJson("/api/admin/employees/{$employee->uuid}/documents?per_page=1&page=2")
             ->assertOk()
             ->assertJsonPath('data.0.id', $older->id)
             ->assertJsonPath('data.0.title', 'Dokumen Lama');
@@ -126,12 +126,12 @@ class EmployeeDocumentControllerTest extends TestCase
         $headers = array_merge($this->adminHeaders(), ['Accept' => 'application/json']);
 
         $this->withHeaders($headers)
-            ->post("/api/admin/employees/{$employee->id}/documents", [])
+            ->post("/api/admin/employees/{$employee->uuid}/documents", [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['document_type', 'file']);
 
         $this->withHeaders($headers)
-            ->post("/api/admin/employees/{$employee->id}/documents", [
+            ->post("/api/admin/employees/{$employee->uuid}/documents", [
                 'document_type' => str_repeat('a', 51),
                 'title' => str_repeat('b', 151),
                 'document_name' => str_repeat('c', 151),
@@ -142,7 +142,7 @@ class EmployeeDocumentControllerTest extends TestCase
             ->assertJsonValidationErrors(['document_type', 'title', 'document_name', 'file', 'expiry_date']);
 
         $this->withHeaders($headers)
-            ->post("/api/admin/employees/{$employee->id}/documents", [
+            ->post("/api/admin/employees/{$employee->uuid}/documents", [
                 'document_type' => 'ijazah',
                 'file' => UploadedFile::fake()->create('ijazah.pdf', 5121, 'application/pdf'),
             ])
@@ -175,14 +175,14 @@ class EmployeeDocumentControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->deleteJson("/api/admin/employees/{$employee->id}/documents/{$document->id}")
+            ->deleteJson("/api/admin/employees/{$employee->uuid}/documents/{$document->id}")
             ->assertNoContent();
 
         $this->assertDatabaseMissing('employee_documents', ['id' => $document->id]);
         Storage::disk('r2')->assertMissing($filePath);
 
         $this->withHeaders($headers)
-            ->deleteJson("/api/admin/employees/{$employee->id}/documents/{$otherDocument->id}")
+            ->deleteJson("/api/admin/employees/{$employee->uuid}/documents/{$otherDocument->id}")
             ->assertNotFound();
 
         $this->assertDatabaseHas('employee_documents', ['id' => $otherDocument->id]);

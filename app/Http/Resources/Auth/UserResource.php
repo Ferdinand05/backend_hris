@@ -14,7 +14,7 @@ class UserResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @return array{id: int, name: string, email: string, role: string, is_active: bool, last_login_at: string|null, employee?: array{id: int, employee_number: string, full_name: string}|null}
+     * @return array{id: int, name: string, email: string, role: string, is_active: bool, last_login_at: string|null, employee?: array{id: string, employee_number: string, full_name: string}|null}
      */
     public function toArray(Request $request): array
     {
@@ -26,7 +26,7 @@ class UserResource extends JsonResource
             'is_active' => $this->is_active,
             'last_login_at' => $this->last_login_at?->toISOString(),
             'employee' => $this->whenLoaded('employee', fn ($employee) => [
-                'id' => $employee->id,
+                'id' => $employee->uuid,
                 'employee_number' => $employee->employee_number,
                 'full_name' => $employee->full_name,
             ]),

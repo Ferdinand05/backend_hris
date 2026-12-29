@@ -4,6 +4,8 @@ namespace Tests\Feature\Admin;
 
 use App\Models\CompanySetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\InteractsWithAdminApi;
 use Tests\TestCase;
 
@@ -116,5 +118,85 @@ class CompanySettingControllerTest extends TestCase
             ->assertJsonValidationErrors(['company_name', 'email', 'timezone', 'currency', 'payroll_cutoff_day']);
 
         $this->assertDatabaseCount('company_settings', 0);
+    }
+
+    public function test_put_uploads_company_photo_to_r2_disk(): void
+    {
+        Storage::fake('r2');
+        $headers = array_merge($this->adminHeaders(), ['Accept' => 'application/json']);
+
+        $response = $this->withHeaders($headers)->put('/api/admin/company-settings', [
+            'company_name' => 'PT Berfoto',
+            'photo' => UploadedFile::fake()->image('logo.png', 200, 200),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.company_name', 'PT Berfoto');
+
+        $photoPath = $response->json('data.logo_path');
+        $this->assertIsString($photoPath);
+        $this->assertStringStartsWith('company/logo/', $photoPath);
+        Storage::disk('r2')->assertExists($photoPath);
+        $this->assertDatabaseHas('company_settings', [
+            'id' => 1,
+            'logo_path' => $photoPath,
+        ]);
+    }
+
+    public function test_put_replaces_company_photo_and_deletes_old_photo_from_r2(): void
+    {
+        Storage::fake('r2');
+        Storage::disk('r2')->put('company/logo/old.png', 'old-logo');
+        CompanySetting::factory()->create([
+            'id' => 1,
+            'logo_path' => 'company/logo/old.png',
+        ]);
+        $headers = array_merge($this->adminHeaders(), ['Accept' => 'application/json']);
+
+        $response = $this->withHeaders($headers)->put('/api/admin/company-settings', [
+            'company_name' => 'PT Ganti Logo',
+            'photo' => UploadedFile::fake()->image('new.jpg', 200, 200),
+        ]);
+
+        $response->assertOk()->assertJsonPath('data.company_name', 'PT Ganti Logo');
+
+        $newLogoPath = $response->json('data.logo_path');
+        $this->assertIsString($newLogoPath);
+        $this->assertNotSame('company/logo/old.png', $newLogoPath);
+        $this->assertStringStartsWith('company/logo/', $newLogoPath);
+        Storage::disk('r2')->assertExists($newLogoPath);
+        Storage::disk('r2')->assertMissing('company/logo/old.png');
+
+        $this->withHeaders($headers)
+            ->putJson('/api/admin/company-settings', [
+                'company_name' => 'PT Tetap Logo',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.logo_path', $newLogoPath);
+
+        Storage::disk('r2')->assertExists($newLogoPath);
+    }
+
+    public function test_put_validates_company_photo_upload(): void
+    {
+        Storage::fake('r2');
+        $headers = array_merge($this->adminHeaders(), ['Accept' => 'application/json']);
+
+        $this->withHeaders($headers)->put('/api/admin/company-settings', [
+            'company_name' => 'PT Salah Foto',
+            'photo' => UploadedFile::fake()->create('logo.pdf', 100, 'application/pdf'),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['photo']);
+
+        $this->withHeaders($headers)->put('/api/admin/company-settings', [
+            'company_name' => 'PT Foto Besar',
+            'photo' => UploadedFile::fake()->image('besar.png', 200, 200)->size(5121),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['photo']);
+
+        Storage::disk('r2')->assertDirectoryEmpty('company/logo');
+        $this->assertDatabaseMissing('company_settings', ['id' => 1]);
     }
 }

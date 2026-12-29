@@ -27,7 +27,7 @@ class EmployeeContractController extends Controller
     {
         $filters = $request->validated();
 
-        $query = $employee->contracts();
+        $query = $employee->contracts()->with('employee:id,uuid');
 
         if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
@@ -50,6 +50,7 @@ class EmployeeContractController extends Controller
     public function store(StoreEmployeeContractRequest $request, Employee $employee): EmployeeContractResource
     {
         $contract = $this->employeeContractService->create($employee, $request->validated());
+        $contract->setRelation('employee', $employee);
 
         return new EmployeeContractResource($contract);
     }
@@ -62,6 +63,7 @@ class EmployeeContractController extends Controller
     public function update(UpdateEmployeeContractRequest $request, Employee $employee, EmployeeContract $contract): EmployeeContractResource
     {
         $contract = $this->employeeContractService->update($employee, $contract, $request->validated());
+        $contract->setRelation('employee', $employee);
 
         return new EmployeeContractResource($contract);
     }

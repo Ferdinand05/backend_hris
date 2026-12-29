@@ -17,7 +17,7 @@ class EmployeeDocumentResource extends JsonResource
      *
      * @return array{
      *     id: int,
-     *     employee_id: int,
+     *     employee_id: string,
      *     document_type: string,
      *     title: string,
      *     file_path: string,
@@ -34,7 +34,7 @@ class EmployeeDocumentResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'employee_id' => $this->employee_id,
+            'employee_id' => $this->employee?->uuid,
             'document_type' => $this->document_type,
             'title' => $this->title,
             'file_path' => $this->file_path,

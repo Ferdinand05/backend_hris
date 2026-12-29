@@ -60,7 +60,7 @@ class UserControllerTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $alice->id)
-            ->assertJsonPath('data.0.employee.id', Employee::query()->where('user_id', $alice->id)->value('id'))
+            ->assertJsonPath('data.0.employee.id', Employee::query()->where('user_id', $alice->id)->value('uuid'))
             ->assertJsonPath('data.0.employee.employee_number', 'EMP-U1')
             ->assertJsonPath('data.0.employee.full_name', 'Alice Karyawan');
 
@@ -108,7 +108,7 @@ class UserControllerTest extends TestCase
                 'email' => 'siti@example.com',
                 'password' => 'secret-password',
                 'role' => 'employee',
-                'employee_id' => $employee->id,
+                'employee_id' => $employee->uuid,
             ]);
 
         $response->assertCreated()
@@ -116,7 +116,7 @@ class UserControllerTest extends TestCase
             ->assertJsonPath('data.email', 'siti@example.com')
             ->assertJsonPath('data.role', 'employee')
             ->assertJsonPath('data.is_active', true)
-            ->assertJsonPath('data.employee.id', $employee->id)
+            ->assertJsonPath('data.employee.id', $employee->uuid)
             ->assertJsonPath('data.employee.employee_number', $employee->employee_number)
             ->assertJsonPath('data.employee.full_name', $employee->full_name);
 
@@ -161,13 +161,41 @@ class UserControllerTest extends TestCase
                 'email' => 'existing@example.com',
                 'password' => 'short',
                 'role' => 'manager',
-                'employee_id' => $linkedEmployee->id,
+                'employee_id' => $linkedEmployee->uuid,
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['email', 'password', 'role', 'employee_id'])
             ->assertJsonPath('errors.employee_id.0', 'Karyawan yang dipilih sudah tertaut ke akun lain.');
 
         $this->assertDatabaseMissing('users', ['email' => 'existing@example.com', 'name' => 'Valid Name']);
+    }
+
+    public function test_soft_deleted_employee_cannot_be_linked_to_user(): void
+    {
+        $trashed = Employee::factory()->create();
+        $trashed->delete();
+        $target = User::factory()->create();
+        $headers = $this->adminHeaders();
+
+        $this->withHeaders($headers)
+            ->postJson('/api/admin/users', [
+                'name' => 'Tidak Valid',
+                'email' => 'tidak-valid@example.com',
+                'password' => 'secret-password',
+                'role' => 'employee',
+                'employee_id' => $trashed->uuid,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['employee_id']);
+
+        $this->withHeaders($headers)
+            ->putJson("/api/admin/users/{$target->id}", [
+                'employee_id' => $trashed->uuid,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['employee_id']);
+
+        $this->assertDatabaseMissing('users', ['email' => 'tidak-valid@example.com']);
     }
 
     public function test_update_supports_partial_payload_and_password_handling(): void
@@ -231,24 +259,24 @@ class UserControllerTest extends TestCase
 
         $this->withHeaders($headers)
             ->putJson("/api/admin/users/{$target->id}", [
-                'employee_id' => $currentEmployee->id,
+                'employee_id' => $currentEmployee->uuid,
             ])
             ->assertOk()
-            ->assertJsonPath('data.employee.id', $currentEmployee->id);
+            ->assertJsonPath('data.employee.id', $currentEmployee->uuid);
 
         $this->withHeaders($headers)
             ->putJson("/api/admin/users/{$target->id}", [
-                'employee_id' => $otherEmployee->id,
+                'employee_id' => $otherEmployee->uuid,
             ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.employee_id.0', 'Karyawan yang dipilih sudah tertaut ke akun lain.');
 
         $this->withHeaders($headers)
             ->putJson("/api/admin/users/{$target->id}", [
-                'employee_id' => $newEmployee->id,
+                'employee_id' => $newEmployee->uuid,
             ])
             ->assertOk()
-            ->assertJsonPath('data.employee.id', $newEmployee->id);
+            ->assertJsonPath('data.employee.id', $newEmployee->uuid);
 
         $this->assertNull($currentEmployee->fresh()->user_id);
         $this->assertSame($target->id, $newEmployee->fresh()->user_id);
@@ -258,7 +286,7 @@ class UserControllerTest extends TestCase
                 'name' => 'Tetap Tertaut',
             ])
             ->assertOk()
-            ->assertJsonPath('data.employee.id', $newEmployee->id);
+            ->assertJsonPath('data.employee.id', $newEmployee->uuid);
 
         $this->assertSame($target->id, $newEmployee->fresh()->user_id);
 

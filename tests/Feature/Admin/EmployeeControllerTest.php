@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Concerns\InteractsWithAdminApi;
 use Tests\TestCase;
 
@@ -77,7 +78,7 @@ class EmployeeControllerTest extends TestCase
         $employee = Employee::factory()->create(['photo_path' => 'employees/photos/old.jpg']);
         $headers = array_merge($this->adminHeaders(), ['Accept' => 'application/json']);
 
-        $response = $this->withHeaders($headers)->put("/api/admin/employees/{$employee->id}", [
+        $response = $this->withHeaders($headers)->put("/api/admin/employees/{$employee->uuid}", [
             'full_name' => 'Nama Dengan Foto Baru',
             'photo' => UploadedFile::fake()->image('baru.png', 300, 300),
         ]);
@@ -97,7 +98,7 @@ class EmployeeControllerTest extends TestCase
         ]);
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}", [
                 'nickname' => 'Tetap Berfoto',
             ])
             ->assertOk()
@@ -238,6 +239,37 @@ class EmployeeControllerTest extends TestCase
             ]);
     }
 
+    public function test_employee_uuid_is_generated_and_numeric_ids_return_404(): void
+    {
+        $employee = Employee::factory()->create();
+        $other = Employee::factory()->create();
+        $headers = $this->adminHeaders();
+
+        $this->assertTrue(Str::isUuid($employee->uuid));
+        $this->assertNotSame($employee->uuid, $other->uuid);
+
+        $this->withHeaders($headers)
+            ->getJson("/api/admin/employees/{$employee->id}")
+            ->assertNotFound();
+
+        $this->withHeaders($headers)
+            ->getJson('/api/admin/employees/123')
+            ->assertNotFound();
+
+        $this->withHeaders($headers)
+            ->putJson("/api/admin/employees/{$employee->id}", ['full_name' => 'Tidak Boleh Berubah'])
+            ->assertNotFound();
+
+        $this->withHeaders($headers)
+            ->getJson("/api/admin/employees/{$employee->id}/contracts")
+            ->assertNotFound();
+
+        $this->withHeaders($headers)
+            ->getJson("/api/admin/employees/{$employee->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $employee->uuid);
+    }
+
     public function test_store_validates_position_department_manager_and_date_relations(): void
     {
         $departmentA = Department::factory()->create();
@@ -272,7 +304,7 @@ class EmployeeControllerTest extends TestCase
             ->postJson('/api/admin/employees', [
                 'employee_number' => 'EMP-REL-3',
                 'full_name' => 'Manager Employee',
-                'manager_id' => $trashedManager->id,
+                'manager_id' => $trashedManager->uuid,
                 'join_date' => '2024-01-01',
             ])
             ->assertUnprocessable()
@@ -337,7 +369,7 @@ class EmployeeControllerTest extends TestCase
             ->getJson("/api/admin/employees?branch_id={$branchA->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $alice->id)
+            ->assertJsonPath('data.0.id', $alice->uuid)
             ->assertJsonPath('data.0.branch.id', $branchA->id)
             ->assertJsonPath('data.0.has_account', false);
 
@@ -345,7 +377,7 @@ class EmployeeControllerTest extends TestCase
             ->getJson("/api/admin/employees?department_id={$departmentB->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $bob->id)
+            ->assertJsonPath('data.0.id', $bob->uuid)
             ->assertJsonPath('data.0.department.id', $departmentB->id)
             ->assertJsonPath('data.0.user_id', $user->id)
             ->assertJsonPath('data.0.has_account', true);
@@ -354,13 +386,13 @@ class EmployeeControllerTest extends TestCase
             ->getJson('/api/admin/employees?employment_status=contract')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $alice->id);
+            ->assertJsonPath('data.0.id', $alice->uuid);
 
         $this->withHeaders($headers)
             ->getJson('/api/admin/employees?without_account=true')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $alice->id);
+            ->assertJsonPath('data.0.id', $alice->uuid);
 
         $this->withHeaders($headers)
             ->getJson('/api/admin/employees?without_account=false')
@@ -402,9 +434,9 @@ class EmployeeControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}")
+            ->getJson("/api/admin/employees/{$employee->uuid}")
             ->assertOk()
-            ->assertJsonPath('data.id', $employee->id)
+            ->assertJsonPath('data.id', $employee->uuid)
             ->assertJsonPath('data.branch.id', $branch->id)
             ->assertJsonPath('data.department.id', $department->id)
             ->assertJsonPath('data.position.id', $position->id);
@@ -423,7 +455,7 @@ class EmployeeControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}", [
                 'full_name' => 'Nama Baru',
             ])
             ->assertOk()
@@ -433,14 +465,14 @@ class EmployeeControllerTest extends TestCase
             ->assertJsonPath('data.position_id', $positionInA->id);
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}", [
                 'department_id' => $departmentB->id,
             ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.position_id.0', 'Posisi yang dipilih tidak termasuk dalam departemen yang dipilih.');
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}", [
                 'department_id' => $departmentB->id,
                 'position_id' => null,
             ])
@@ -463,21 +495,21 @@ class EmployeeControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}", [
-                'manager_id' => $employee->id,
+            ->putJson("/api/admin/employees/{$employee->uuid}", [
+                'manager_id' => $employee->uuid,
             ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.manager_id.0', 'Karyawan tidak dapat menjadi atasan bagi dirinya sendiri.');
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}", [
-                'manager_id' => $manager->id,
+            ->putJson("/api/admin/employees/{$employee->uuid}", [
+                'manager_id' => $manager->uuid,
             ])
             ->assertOk()
-            ->assertJsonPath('data.manager_id', $manager->id);
+            ->assertJsonPath('data.manager_id', $manager->uuid);
 
         $this->withHeaders($headers)
-            ->putJson("/api/admin/employees/{$employee->id}", [
+            ->putJson("/api/admin/employees/{$employee->uuid}", [
                 'resign_date' => '2023-12-31',
             ])
             ->assertUnprocessable()
@@ -492,7 +524,7 @@ class EmployeeControllerTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->deleteJson("/api/admin/employees/{$employee->id}")
+            ->deleteJson("/api/admin/employees/{$employee->uuid}")
             ->assertNoContent();
 
         $this->assertSoftDeleted('employees', [
@@ -507,7 +539,7 @@ class EmployeeControllerTest extends TestCase
         $this->assertSame(1, $user->tokens()->count());
 
         $this->withHeaders($headers)
-            ->getJson("/api/admin/employees/{$employee->id}")
+            ->getJson("/api/admin/employees/{$employee->uuid}")
             ->assertNotFound();
     }
 
@@ -527,13 +559,13 @@ class EmployeeControllerTest extends TestCase
                 'branch_id' => $branch->id,
                 'department_id' => $department->id,
                 'position_id' => $position->id,
-                'manager_id' => $manager->id,
+                'manager_id' => $manager->uuid,
                 'join_date' => '2024-02-01',
             ])
             ->assertCreated();
 
         $this->assertDatabaseHas('employee_job_histories', [
-            'employee_id' => $response->json('data.id'),
+            'employee_id' => Employee::query()->where('employee_number', 'EMP-HIRE-1')->value('id'),
             'change_type' => 'hire',
             'branch_id' => $branch->id,
             'department_id' => $department->id,
