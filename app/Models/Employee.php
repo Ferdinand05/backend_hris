@@ -231,4 +231,24 @@ class Employee extends Model
     {
         return $this->hasMany(EmployeeJobHistory::class);
     }
+
+    /**
+     * Get the daily schedules belonging to this employee.
+     *
+     * @return HasMany<EmployeeSchedule, $this>
+     */
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(EmployeeSchedule::class);
+    }
+
+    /**
+     * Get the attendance records belonging to this employee.
+     *
+     * @return HasMany<Attendance, $this>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
 }
