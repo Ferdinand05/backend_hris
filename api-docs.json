@@ -673,7 +673,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/UserResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/UserResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "employee"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -6626,10 +6636,10 @@
                         ]
                     },
                     "is_wfh": {
-                        "type": "string"
+                        "type": "boolean"
                     },
                     "can_clock_in": {
-                        "type": "string"
+                        "type": "boolean"
                     },
                     "message": {
                         "type": "string"
@@ -6816,12 +6826,81 @@
                             },
                             "full_name": {
                                 "type": "string"
+                            },
+                            "branch": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "latitude": {
+                                        "type": "string"
+                                    },
+                                    "longitude": {
+                                        "type": "string"
+                                    },
+                                    "geofence_radius_meters": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "name",
+                                    "latitude",
+                                    "longitude",
+                                    "geofence_radius_meters"
+                                ]
+                            },
+                            "department": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "name"
+                                ]
+                            },
+                            "position": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "name"
+                                ]
                             }
                         },
                         "required": [
                             "id",
                             "employee_number",
-                            "full_name"
+                            "full_name",
+                            "branch",
+                            "department",
+                            "position"
                         ]
                     }
                 },

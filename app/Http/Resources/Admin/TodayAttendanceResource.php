@@ -44,8 +44,8 @@ class TodayAttendanceResource extends JsonResource
             ] : null,
             'scheduled_clock_in' => $this->localDateTime($this->resource['scheduled_clock_in']),
             'scheduled_clock_out' => $this->localDateTime($this->resource['scheduled_clock_out']),
-            'is_wfh' => $this->resource['is_wfh'],
-            'can_clock_in' => $this->resource['can_clock_in'],
+            'is_wfh' => (bool) $this->resource['is_wfh'],
+            'can_clock_in' => (bool) $this->resource['can_clock_in'],
             'message' => $this->resource['message'],
         ];
     }
