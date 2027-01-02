@@ -52,7 +52,10 @@ class AuthController extends Controller
      */
     public function me(Request $request): UserResource
     {
-        return new UserResource($request->user());
+        $user = $request->user();
+        $user->loadMissing(['employee.branch', 'employee.department', 'employee.position']);
+
+        return new UserResource($user);
     }
 
     /**

@@ -14,7 +14,7 @@ class UserResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @return array{id: int, name: string, email: string, role: string, is_active: bool, last_login_at: string|null, employee?: array{id: string, employee_number: string, full_name: string}|null}
+     * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
@@ -29,6 +29,21 @@ class UserResource extends JsonResource
                 'id' => $employee->uuid,
                 'employee_number' => $employee->employee_number,
                 'full_name' => $employee->full_name,
+                'branch' => $employee->relationLoaded('branch') ? ($employee->branch ? [
+                    'id' => $employee->branch->id,
+                    'name' => $employee->branch->name,
+                    'latitude' => $employee->branch->latitude,
+                    'longitude' => $employee->branch->longitude,
+                    'geofence_radius_meters' => $employee->branch->geofence_radius_meters,
+                ] : null) : null,
+                'department' => $employee->relationLoaded('department') ? ($employee->department ? [
+                    'id' => $employee->department->id,
+                    'name' => $employee->department->name,
+                ] : null) : null,
+                'position' => $employee->relationLoaded('position') ? ($employee->position ? [
+                    'id' => $employee->position->id,
+                    'name' => $employee->position->name,
+                ] : null) : null,
             ]),
         ];
     }
