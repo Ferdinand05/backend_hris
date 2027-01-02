@@ -2,6 +2,10 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Branch;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\Position;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -192,6 +196,41 @@ class AuthControllerTest extends TestCase
             ->assertJsonPath('data.last_login_at', null);
 
         $this->assertArrayNotHasKey('password', $response->json('data'));
+    }
+
+    public function test_me_includes_employee_branch_department_position_with_typed_branch_fields(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+        $branch = Branch::factory()->create([
+            'latitude' => -6.2,
+            'longitude' => 106.8,
+            'geofence_radius_meters' => 150,
+        ]);
+        $department = Department::factory()->create();
+        $position = Position::factory()->create();
+        $employee = Employee::factory()->create([
+            'user_id' => $user->id,
+            'branch_id' => $branch->id,
+            'department_id' => $department->id,
+            'position_id' => $position->id,
+        ]);
+        $token = $user->createToken('api-token')->plainTextToken;
+
+        $response = $this->withToken($token)->getJson('/api/auth/me');
+
+        $response->assertOk()
+            ->assertJsonPath('data.employee.id', $employee->uuid)
+            ->assertJsonPath('data.employee.branch.id', $branch->id)
+            ->assertJsonPath('data.employee.branch.geofence_radius_meters', 150)
+            ->assertJsonPath('data.employee.department.id', $department->id)
+            ->assertJsonPath('data.employee.position.id', $position->id);
+
+        $this->assertIsFloat($response->json('data.employee.branch.latitude'));
+        $this->assertIsFloat($response->json('data.employee.branch.longitude'));
+        $this->assertIsInt($response->json('data.employee.branch.geofence_radius_meters'));
     }
 
     public function test_me_requires_authentication(): void

@@ -6816,7 +6816,10 @@
                         ]
                     },
                     "employee": {
-                        "type": "object",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
                         "properties": {
                             "id": {
                                 "type": "string"
@@ -6840,13 +6843,19 @@
                                         "type": "string"
                                     },
                                     "latitude": {
-                                        "type": "string"
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
                                     },
                                     "longitude": {
-                                        "type": "string"
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
                                     },
                                     "geofence_radius_meters": {
-                                        "type": "string"
+                                        "type": "integer"
                                     }
                                 },
                                 "required": [
@@ -6864,7 +6873,7 @@
                                 ],
                                 "properties": {
                                     "id": {
-                                        "type": "string"
+                                        "type": "integer"
                                     },
                                     "name": {
                                         "type": "string"
@@ -6882,7 +6891,7 @@
                                 ],
                                 "properties": {
                                     "id": {
-                                        "type": "string"
+                                        "type": "integer"
                                     },
                                     "name": {
                                         "type": "string"
